@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Penguin split point</title>
+<meta name="claude:search" content="Two linked classroom graphs. A dot plot shows penguin bill depth for females and males with a green split line to drag up and down; beside it, accuracy is plotted at each split tried, with a button to reveal the full curve. For finding the threshold that maximizes accuracy. Decision stump or cut point demo in navy, gold and white.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1626);--ink:light-dark(#14202f,#eef2f7);--mute:light-dark(#56616f,#a9b5c4);--line:light-dark(#d9dee5,#2a3a50);--ok:light-dark(#0c2340,#8db8f2);--no:light-dark(#a07f2a,#e0b84e);--cut:light-dark(#00843d,#3fc47c);--up:light-dark(#eef3f9,#12233a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+button,select{font:inherit;min-height:44px;padding:0 14px;border:1px solid var(--mute);border-radius:6px;background:var(--bg);color:var(--ink);cursor:pointer}
+:focus-visible{outline:3px solid var(--cut);outline-offset:2px}
+svg{display:block;width:100%}svg text{font:14px "Libre Franklin",system-ui,sans-serif;fill:var(--mute)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+main{max-width:1160px;margin:auto;padding:18px max(4vw,16px) 32px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:12px}
+.cols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px}
+@media(max-width:640px){.cols{grid-template-columns:minmax(0,1fr)}}
+h2{font-size:18px;margin:0 0 4px}
+#plot{height:470px;cursor:ns-resize;user-select:none;-webkit-user-select:none}#curve{height:250px}
+.k{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;margin-top:6px}.k svg{display:inline;width:14px;height:14px;vertical-align:-2px}
+#now{font-size:20px;margin:12px 0 2px}#best{margin:0 0 14px}#handle{touch-action:none;outline:none}#handle:focus-visible rect:last-of-type{stroke:var(--ink);stroke-width:3}
+</style>
+<main>
+<div class="cols"><section>
+<h2>Bill depth by sex</h2>
+<svg id="plot" role="group" aria-label="Dot plot of bill depth in millimeters for female and male penguins with a movable split line"></svg>
+<div class="k"><span><svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="4" fill="var(--ok)"/></svg> Classified correctly</span><span><svg viewBox="0 0 14 14"><path d="M3 3l8 8M11 3l-8 8" stroke="var(--no)" stroke-width="2.4"/></svg> Misclassified</span></div>
+</section><section>
+<h2>Accuracy at each split you try</h2>
+<svg id="curve" role="img" aria-label="Accuracy plotted against split value"></svg>
+<p id="now"></p>
+<p id="best"></p>
+<div class="bar"><button id="rev" aria-pressed="false">Reveal the full curve</button><button id="clr">Start over</button></div>
+</section></div>
+</main>
+<script>
+{
+// each row: [species, bill depth in mm, 1 if male]
+const DATA=[["Adelie",18.7,1],["Adelie",17.4,0],["Adelie",18.0,0],["Adelie",19.3,0],["Adelie",20.6,1],["Adelie",17.8,0],["Adelie",19.6,1],["Adelie",17.6,0],["Adelie",21.2,1],["Adelie",21.1,1],["Adelie",17.8,0],["Adelie",19.0,0],["Adelie",20.7,1],["Adelie",18.4,0],["Adelie",21.5,1],["Adelie",18.3,0],["Adelie",18.7,1],["Adelie",19.2,0],["Adelie",18.1,1],["Adelie",17.2,1],["Adelie",18.9,0],["Adelie",18.6,1],["Adelie",17.9,0],["Adelie",18.6,0],["Adelie",18.9,1],["Adelie",16.7,0],["Adelie",18.1,1],["Adelie",17.8,0],["Adelie",18.9,1],["Adelie",17.0,0],["Adelie",21.1,1],["Adelie",20.0,1],["Adelie",18.5,0],["Adelie",19.3,0],["Adelie",19.1,1],["Adelie",18.0,0],["Adelie",18.4,1],["Adelie",18.5,0],["Adelie",19.7,1],["Adelie",16.9,0],["Adelie",18.8,1],["Adelie",19.0,1],["Adelie",17.9,0],["Adelie",21.2,1],["Adelie",17.7,0],["Adelie",18.9,1],["Adelie",17.9,0],["Adelie",19.5,1],["Adelie",18.1,0],["Adelie",18.6,1],["Adelie",17.5,0],["Adelie",18.8,1],["Adelie",16.6,0],["Adelie",19.1,1],["Adelie",16.9,0],["Adelie",21.1,1],["Adelie",17.0,0],["Adelie",18.2,1],["Adelie",17.1,0],["Adelie",18.0,1],["Adelie",16.2,0],["Adelie",19.1,1],["Adelie",16.6,0],["Adelie",19.4,1],["Adelie",19.0,0],["Adelie",18.4,1],["Adelie",17.2,0],["Adelie",18.9,1],["Adelie",17.5,0],["Adelie",18.5,1],["Adelie",16.8,0],["Adelie",19.4,1],["Adelie",16.1,0],["Adelie",19.1,1],["Adelie",17.2,0],["Adelie",17.6,1],["Adelie",18.8,0],["Adelie",19.4,1],["Adelie",17.8,0],["Adelie",20.3,1],["Adelie",19.5,1],["Adelie",18.6,0],["Adelie",19.2,1],["Adelie",18.8,0],["Adelie",18.0,0],["Adelie",18.1,1],["Adelie",17.1,0],["Adelie",18.1,1],["Adelie",17.3,0],["Adelie",18.9,1],["Adelie",18.6,0],["Adelie",18.5,1],["Adelie",16.1,0],["Adelie",18.5,1],["Adelie",17.9,0],["Adelie",20.0,1],["Adelie",16.0,0],["Adelie",20.0,1],["Adelie",18.6,0],["Adelie",18.9,1],["Adelie",17.2,0],["Adelie",20.0,1],["Adelie",17.0,0],["Adelie",19.0,1],["Adelie",16.5,0],["Adelie",20.3,1],["Adelie",17.7,0],["Adelie",19.5,1],["Adelie",20.7,0],["Adelie",18.3,1],["Adelie",17.0,0],["Adelie",20.5,1],["Adelie",17.0,0],["Adelie",18.6,1],["Adelie",17.2,0],["Adelie",19.8,1],["Adelie",17.0,0],["Adelie",18.5,1],["Adelie",15.9,0],["Adelie",19.0,1],["Adelie",17.6,0],["Adelie",18.3,1],["Adelie",17.1,0],["Adelie",18.0,1],["Adelie",17.9,0],["Adelie",19.2,1],["Adelie",18.5,0],["Adelie",18.5,1],["Adelie",17.6,0],["Adelie",17.5,1],["Adelie",17.5,0],["Adelie",20.1,1],["Adelie",16.5,0],["Adelie",17.9,1],["Adelie",17.1,0],["Adelie",17.2,1],["Adelie",15.5,0],["Adelie",17.0,1],["Adelie",16.8,0],["Adelie",18.7,1],["Adelie",18.6,1],["Adelie",18.4,0],["Adelie",17.8,0],["Adelie",18.1,1],["Adelie",17.1,0],["Adelie",18.5,1],["Gentoo",13.2,0],["Gentoo",16.3,1],["Gentoo",14.1,0],["Gentoo",15.2,1],["Gentoo",14.5,1],["Gentoo",13.5,0],["Gentoo",14.6,0],["Gentoo",15.3,1],["Gentoo",13.4,0],["Gentoo",15.4,1],["Gentoo",13.7,0],["Gentoo",16.1,1],["Gentoo",13.7,0],["Gentoo",14.6,1],["Gentoo",14.6,0],["Gentoo",15.7,1],["Gentoo",13.5,0],["Gentoo",15.2,1],["Gentoo",14.5,0],["Gentoo",15.1,1],["Gentoo",14.3,1],["Gentoo",14.5,0],["Gentoo",14.5,0],["Gentoo",15.8,1],["Gentoo",13.1,0],["Gentoo",15.1,1],["Gentoo",15.0,1],["Gentoo",14.3,0],["Gentoo",15.3,1],["Gentoo",15.3,1],["Gentoo",14.2,0],["Gentoo",14.5,0],["Gentoo",17.0,1],["Gentoo",14.8,0],["Gentoo",16.3,1],["Gentoo",13.7,0],["Gentoo",17.3,1],["Gentoo",13.6,0],["Gentoo",15.7,1],["Gentoo",13.7,0],["Gentoo",16.0,1],["Gentoo",13.7,0],["Gentoo",15.0,1],["Gentoo",15.9,1],["Gentoo",13.9,0],["Gentoo",13.9,0],["Gentoo",15.9,1],["Gentoo",13.3,0],["Gentoo",15.8,1],["Gentoo",14.2,0],["Gentoo",14.1,1],["Gentoo",14.4,0],["Gentoo",15.0,1],["Gentoo",14.4,0],["Gentoo",15.4,1],["Gentoo",13.9,0],["Gentoo",15.0,1],["Gentoo",14.5,0],["Gentoo",15.3,1],["Gentoo",13.8,0],["Gentoo",14.9,1],["Gentoo",13.9,0],["Gentoo",15.7,1],["Gentoo",14.2,0],["Gentoo",16.8,1],["Gentoo",16.2,1],["Gentoo",14.2,0],["Gentoo",15.0,1],["Gentoo",15.0,0],["Gentoo",15.6,1],["Gentoo",15.6,1],["Gentoo",14.8,0],["Gentoo",15.0,0],["Gentoo",16.0,1],["Gentoo",14.2,0],["Gentoo",16.3,1],["Gentoo",13.8,0],["Gentoo",16.4,1],["Gentoo",14.5,0],["Gentoo",15.6,1],["Gentoo",14.6,0],["Gentoo",15.9,1],["Gentoo",13.8,0],["Gentoo",17.3,1],["Gentoo",14.4,0],["Gentoo",14.2,1],["Gentoo",14.0,0],["Gentoo",17.0,1],["Gentoo",15.0,0],["Gentoo",17.1,1],["Gentoo",14.5,0],["Gentoo",16.1,1],["Gentoo",14.7,0],["Gentoo",15.7,1],["Gentoo",15.8,1],["Gentoo",14.6,0],["Gentoo",14.4,0],["Gentoo",16.5,1],["Gentoo",15.0,0],["Gentoo",17.0,1],["Gentoo",15.5,0],["Gentoo",15.0,1],["Gentoo",16.1,1],["Gentoo",14.7,0],["Gentoo",15.8,1],["Gentoo",14.0,0],["Gentoo",15.1,1],["Gentoo",15.2,0],["Gentoo",15.9,1],["Gentoo",15.2,0],["Gentoo",16.3,1],["Gentoo",14.1,0],["Gentoo",16.0,1],["Gentoo",16.2,1],["Gentoo",13.7,0],["Gentoo",14.3,0],["Gentoo",15.7,1],["Gentoo",14.8,0],["Gentoo",16.1,1],["Chinstrap",17.9,0],["Chinstrap",19.5,1],["Chinstrap",19.2,1],["Chinstrap",18.7,0],["Chinstrap",19.8,1],["Chinstrap",17.8,0],["Chinstrap",18.2,0],["Chinstrap",18.2,1],["Chinstrap",18.9,0],["Chinstrap",19.9,1],["Chinstrap",17.8,0],["Chinstrap",20.3,1],["Chinstrap",17.3,0],["Chinstrap",18.1,1],["Chinstrap",17.1,0],["Chinstrap",19.6,1],["Chinstrap",20.0,1],["Chinstrap",17.8,0],["Chinstrap",18.6,0],["Chinstrap",18.2,1],["Chinstrap",17.3,0],["Chinstrap",17.5,1],["Chinstrap",16.6,0],["Chinstrap",19.4,1],["Chinstrap",17.9,0],["Chinstrap",19.0,1],["Chinstrap",18.4,0],["Chinstrap",19.0,1],["Chinstrap",17.8,0],["Chinstrap",20.0,1],["Chinstrap",16.6,0],["Chinstrap",20.8,1],["Chinstrap",16.7,0],["Chinstrap",18.8,1],["Chinstrap",18.6,1],["Chinstrap",16.8,0],["Chinstrap",18.3,0],["Chinstrap",20.7,1],["Chinstrap",16.6,0],["Chinstrap",19.9,1],["Chinstrap",19.5,1],["Chinstrap",17.5,0],["Chinstrap",19.1,1],["Chinstrap",17.0,0],["Chinstrap",17.9,0],["Chinstrap",18.5,1],["Chinstrap",17.9,0],["Chinstrap",19.6,1],["Chinstrap",18.7,1],["Chinstrap",17.3,0],["Chinstrap",16.4,0],["Chinstrap",19.0,1],["Chinstrap",17.3,0],["Chinstrap",19.7,1],["Chinstrap",17.3,0],["Chinstrap",18.8,1],["Chinstrap",16.6,0],["Chinstrap",19.9,1],["Chinstrap",18.8,1],["Chinstrap",19.4,0],["Chinstrap",19.5,1],["Chinstrap",16.5,0],["Chinstrap",17.0,0],["Chinstrap",19.8,1],["Chinstrap",18.1,0],["Chinstrap",18.2,1],["Chinstrap",19.0,1],["Chinstrap",18.7,0]];
+const $=i=>document.getElementById(i),LO=13,HI=21.6,START=15,r2=v=>Math.round(v*100)/100;
+let s=START,show=false,tried={},dots=[],G={};
+const correct=(d,c)=>(d[1]>=c)===(d[2]===1);
+const accuracy=c=>DATA.filter(d=>correct(d,c)).length/DATA.length;
+const grid=[];for(let i=0;i<=Math.round((HI-LO)/.05);i++)grid.push(r2(LO+i*.05));
+const pct=a=>(a*100).toFixed(1)+'%';
+
+function drawPlot(){
+  const W=$('plot').clientWidth,H=470,L=46,R=6,T=30,B=34,y=v=>T+(HI-v)/(HI-LO)*(H-T-B);
+  const cw=(W-L-R)/2,cx=m=>L+cw*(m+.5);
+  G={W,H,L,R,T,B,y,inv:p=>HI-(p-T)/(H-T-B)*(HI-LO)};
+  let h=`<rect id="top" x="${L}" y="${T}" width="${W-L-R}" fill="var(--up)"/>`;
+  for(let v=14;v<=21;v++)h+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${y(v)+5}" text-anchor="end">${v}</text>`;
+  h+=`<text transform="translate(13 ${(T+H-B)/2}) rotate(-90)" text-anchor="middle">Bill depth (mm)</text>`;
+  h+=[0,1].map(m=>`<text x="${cx(m)}" y="${H-10}" text-anchor="middle" style="fill:var(--ink);font-weight:600;font-size:16px">${m?'Male':'Female'}</text><text id="t${m}" x="${cx(m)}" y="19" text-anchor="middle"></text>`).join('');
+  const by={};DATA.forEach(d=>(by[d[2]+'|'+d[1]]??=[]).push(d));
+  const most=Math.max(...Object.values(by).map(a=>a.length)),gap=Math.min(11,(cw-14)/(most+.5));
+  dots=[];
+  for(const k in by)by[k].forEach((d,i,a)=>{
+    const stag=Math.round(d[1]*10)%2?gap/4:-gap/4;
+    dots.push([d,cx(d[2])+(i-(a.length-1)/2)*gap+stag,y(d[1])]);
+  });
+  h+=dots.map(([d],i)=>`<path class="d" stroke-linecap="round"><title>${d[0]} ${d[2]?'male':'female'}, ${d[1].toFixed(1)} mm</title></path>`).join('');
+  h+=`<g id="handle" tabindex="0" role="slider" aria-orientation="vertical" aria-label="Split point" aria-valuemin="${LO}" aria-valuemax="${HI}"><rect x="${L}" y="-22" width="${W-L-R}" height="44" fill="transparent"/><line x1="${L}" x2="${W-R}" y1="0" y2="0" stroke="var(--cut)" stroke-width="3"/><rect x="${L+(W-L-R)/2-36}" y="-14" width="72" height="28" rx="14" fill="var(--cut)"/><text id="hv" x="${L+(W-L-R)/2}" y="5" text-anchor="middle" style="fill:var(--bg);font-weight:600"></text></g>`;
+  $('plot').innerHTML=h;
+}
+function drawCurve(){
+  const W=$('curve').clientWidth,H=250,L=44,R=12,T=26,B=42,x=v=>L+(v-LO)/(HI-LO)*(W-L-R),y=a=>T+(1-a)/.6*(H-T-B);
+  let h='';
+  for(const a of[.4,.6,.8,1])h+=`<line x1="${L}" x2="${W-R}" y1="${y(a)}" y2="${y(a)}" stroke="var(--line)"/><text x="${L-6}" y="${y(a)+5}" text-anchor="end">${a*100}%</text>`;
+  for(const v of[14,16,18,20])h+=`<text x="${x(v)}" y="${H-24}" text-anchor="middle">${v}</text>`;
+  h+=`<text x="${(L+W-R)/2}" y="${H-4}" text-anchor="middle">Split (mm)</text>`;
+  if(show){
+    const A=grid.map(accuracy),m=Math.max(...A),b=grid[A.indexOf(m)];
+    h+=`<path d="M${grid.map((v,i)=>x(v)+' '+y(A[i])).join('L')}" fill="none" stroke="var(--ok)" stroke-width="2" stroke-linejoin="round"/><circle cx="${x(b)}" cy="${y(m)}" r="6" fill="none" stroke="var(--cut)" stroke-width="2.5"/><text x="${Math.min(Math.max(x(b),L+76),W-R-76)}" y="${y(m)-13}" text-anchor="middle" style="fill:var(--ink);font-weight:600">Best: ${pct(m)} at ${b.toFixed(2)}</text>`;
+  }else for(const v in tried)h+=`<circle cx="${x(+v)}" cy="${y(tried[v])}" r="3" fill="var(--ok)" opacity=".55"/>`;
+  h+=`<circle cx="${x(s)}" cy="${y(accuracy(s))}" r="6" fill="var(--cut)" stroke="var(--bg)" stroke-width="2"/>`;
+  $('curve').innerHTML=h;
+}
+function update(){
+  const a=accuracy(s);tried[s]=a;
+  $('now').innerHTML=`Overall accuracy: <strong>${pct(a)}</strong>`;$('hv').textContent=s.toFixed(2);
+  const el=document.querySelectorAll('.d');
+  dots.forEach(([d,px,py],i)=>{const ok=correct(d,s),e=el[i];
+    e.setAttribute('d',ok?`M${px-3.6} ${py}a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0 -7.2 0`:`M${px-3} ${py-3}l6 6m0-6l-6 6`);
+    e.setAttribute('fill',ok?'var(--ok)':'none');e.setAttribute('stroke',ok?'var(--bg)':'var(--no)');e.setAttribute('stroke-width',ok?1:2)});
+  for(const m of[0,1]){const g=DATA.filter(d=>d[2]===m);$('t'+m).textContent=`${g.filter(d=>correct(d,s)).length} of ${g.length} correct`}
+  $('top').setAttribute('height',G.y(s)-G.T);
+  const hd=$('handle');hd.setAttribute('transform',`translate(0 ${G.y(s)})`);hd.setAttribute('aria-valuenow',s);hd.setAttribute('aria-valuetext',`${s.toFixed(2)} millimeters, accuracy ${pct(a)}`);
+  let bv=s;for(const v in tried)if(tried[v]>tried[bv])bv=+v;
+  $('best').innerHTML=`Your best so far: <strong>${pct(tried[bv])}</strong> at ${bv.toFixed(2)} mm`;
+  drawCurve();
+}
+const set=v=>{s=Math.min(HI,Math.max(LO,r2(Math.round(v*20)/20)));update()};
+const all=()=>{const f=document.activeElement?.id==='handle';drawPlot();update();if(f)$('handle').focus()};
+let drag=false;const P=$('plot');
+const at=e=>set(G.inv(e.clientY-P.getBoundingClientRect().top));
+P.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'&&!e.target.closest('#handle'))return;drag=true;P.setPointerCapture(e.pointerId);e.preventDefault();$('handle').focus({preventScroll:true});at(e)});
+P.addEventListener('pointermove',e=>{if(drag)at(e)});
+for(const n of['pointerup','pointercancel'])P.addEventListener(n,()=>drag=false);
+P.addEventListener('keydown',e=>{const k={ArrowUp:.05,ArrowRight:.05,ArrowDown:-.05,ArrowLeft:-.05,PageUp:.5,PageDown:-.5}[e.key];if(k){e.preventDefault();set(s+k)}else if(e.key==='Home'||e.key==='End'){e.preventDefault();set(e.key==='Home'?LO:HI)}});
+const lab=()=>{$('rev').textContent=show?'Hide the full curve':'Reveal the full curve';$('rev').setAttribute('aria-pressed',show)};
+const reset=()=>{tried={};show=false;s=START;lab();all()};
+$('rev').onclick=()=>{show=!show;lab();update()};$('clr').onclick=reset;
+const start=d=>{if(d&&d.s){s=d.s;show=d.show;tried=d.tried;}lab();all();const ro=new ResizeObserver(all);ro.observe(document.querySelector('main'))};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({s,show,tried}));
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script></body></html>
