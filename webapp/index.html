@@ -1,1 +1,241 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.19">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Version 5 - Stored Model - Multiple Predictors</title>
+<style>
+
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+width: 0.8em;
+margin: 0 0.8em 0.2em -1em;  vertical-align: middle;
+}
+.display.math{display: block; text-align: center; margin: 0.5rem auto;}
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+
+<!-- R: fit the model, save it, and put the saved file inside the page. -->
+<script>const MODEL_FILE = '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';</script>
+<!-- CSS: how the page looks. Stanford colors are named at the top. -->
+<style>
+:root {
+--cardinal: #8C1515;
+--dark-cardinal: #820000;
+--black: #2E2D29;
+--cool-grey: #4D4F53;
+--light-sand: #F4F1E8;
+}
+* { box-sizing: border-box; }
+body {
+margin: 0;
+background: var(--light-sand);
+color: var(--black);
+font-family: "Source Sans 3", "Source Sans Pro", Arial, sans-serif;
+font-size: 18px;
+}
+.banner {
+background: var(--cardinal);
+color: white;
+padding: 32px 20px;
+text-align: center;
+}
+h1 { margin: 0; font-size: 36px; line-height: 1.15; }
+form {
+max-width: 460px;
+margin: 40px auto;
+padding: 0 20px;
+}
+label { display: block; margin-bottom: 8px; font-weight: bold; }
+input, select {
+width: 100%;
+margin-bottom: 20px;
+padding: 12px;
+font: inherit;
+color: var(--black);
+background: white;
+border: 2px solid var(--cool-grey);
+border-radius: 4px;
+}
+button {
+width: 100%;
+padding: 12px 24px;
+font: inherit;
+font-weight: bold;
+color: white;
+background: var(--cardinal);
+border: none;
+border-radius: 4px;
+cursor: pointer;
+}
+button:disabled { background: var(--cool-grey); cursor: wait; }
+button:hover:enabled { background: var(--dark-cardinal); }
+input:focus-visible, select:focus-visible, button:focus-visible {
+outline: 3px solid var(--black);
+outline-offset: 2px;
+}
+#result { min-height: 80px; margin-top: 32px; text-align: center; }
+.prediction { font-size: 52px; font-weight: bold; color: var(--cardinal); }
+.probability { font-size: 20px; }
+.error { font-size: 18px; color: var(--black); }
+</style>
+<!-- HTML: what is on the page. -->
+<div class="banner">
+  <h1>Version 5 - Stored Model - Multiple Predictors</h1>
+</div>
+
+<form id="penguin-form" novalidate>
+  <label for="species">Species</label>
+  <select id="species">
+    <option value>Choose a species</option>
+    <option>Adelie</option>
+    <option>Chinstrap</option>
+    <option>Gentoo</option>
+  </select>
+
+  <label for="bill_len">Bill length (mm)</label>
+  <input id="bill_len" type="number" step="any">
+
+  <label for="bill_dep">Bill depth (mm)</label>
+  <input id="bill_dep" type="number" step="any">
+
+  <button id="predict" type="submit" disabled>Predict</button>
+  <div id="result" role="status">Loading R and the model. This can take a little while the first time.</div>
+</form>
+<!-- JavaScript: what the page does. webR runs R inside the browser. -->
+<script type="module">
+  // Values outside this range are treated as mistakes.
+  // In the training data, bill length runs from 32.1 to 59.6 mm and
+  // bill depth from 13.1 to 21.5 mm, so these limits leave some room.
+  const LENGTH_LIMITS = [25, 70];
+  const DEPTH_LIMITS = [10, 25];
+
+  const form = document.getElementById("penguin-form");
+  const speciesBox = document.getElementById("species");
+  const lengthBox = document.getElementById("bill_len");
+  const depthBox = document.getElementById("bill_dep");
+  const result = document.getElementById("result");
+  const button = document.getElementById("predict");
+
+  // Show the sex with the higher probability
+  function showPrediction(p) {
+    const sex = p.female > p.male ? "Female" : "Male";
+    const probability = Math.max(p.female, p.male);
+    result.className = "";
+    result.innerHTML =
+      '<div class="prediction">' + sex + '</div>' +
+      '<div class="probability">Probability: ' + (100 * probability).toFixed(1) + '%</div>';
+  }
+
+  // Returns a message if something is wrong with the inputs
+  function findProblem(penguin) {
+    const outside = (value, limits) =>
+      Number.isNaN(value) || value < limits[0] || value > limits[1];
+
+    if (penguin.species === "") {
+      return "please choose a species.";
+    }
+    if (outside(penguin.bill_len, LENGTH_LIMITS)) {
+      return "please enter a bill length between " + LENGTH_LIMITS.join(" and ") + " mm.";
+    }
+    if (outside(penguin.bill_dep, DEPTH_LIMITS)) {
+      return "please enter a bill depth between " + DEPTH_LIMITS.join(" and ") + " mm.";
+    }
+    return "";
+  }
+
+  function showError(message) {
+    result.className = "error";
+    result.textContent = message;
+  }
+
+  let webR;
+
+  // Start R, install rpart, and load the saved model
+  async function loadModel() {
+    const { WebR } = await import("https://webr.r-wasm.org/v0.6.1/webr.mjs");
+    webR = new WebR();
+    await webR.init();
+    await webR.installPackages(["rpart"]);
+
+    const bytes = Uint8Array.from(atob(MODEL_FILE), c => c.charCodeAt(0));
+    await webR.FS.writeFile("/tmp/tree2.rds", bytes);
+    await webR.evalRVoid(`
+      library(rpart)
+      tree2 <- readRDS("/tmp/tree2.rds")
+    `);
+  }
+
+  // The model: R's own predict() function
+  async function predictSex(penguin) {
+    const p = await webR.evalRRaw(
+      `new_penguin <- data.frame(species = s, bill_len = l, bill_dep = d)
+       predict(tree2, new_penguin)[1, c("female", "male")]`,
+      "number[]",
+      { env: { s: penguin.species, l: penguin.bill_len, d: penguin.bill_dep } }
+    );
+    return { female: p[0], male: p[1] };
+  }
+
+  // Runs when someone clicks Predict or presses Enter
+  form.addEventListener("submit", async function (event) {
+    event.preventDefault();   // keeps the page from reloading
+    if (button.disabled) return;
+
+    const penguin = {
+      species: speciesBox.value,
+      bill_len: lengthBox.valueAsNumber,   // NaN if the box is empty
+      bill_dep: depthBox.valueAsNumber
+    };
+
+    const problem = findProblem(penguin);
+    if (problem) {
+      showError("Error: " + problem);
+      return;
+    }
+
+    button.disabled = true;
+    result.textContent = "";
+    try {
+      showPrediction(await predictSex(penguin));
+    } catch (error) {
+      showError("R could not make a prediction: " + error.message);
+    }
+    button.disabled = false;
+  });
+
+  // Clear the old answer as soon as any input changes
+  form.addEventListener("input", function () {
+    if (webR && !button.disabled) result.textContent = "";
+  });
+
+  try {
+    await loadModel();
+    button.disabled = false;
+    result.textContent = "Ready";
+  } catch (error) {
+    showError("R could not load. Check your internet connection and refresh the page. (" + error.message + ")");
+  }
+</script>
